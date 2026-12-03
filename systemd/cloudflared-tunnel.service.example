@@ -1,0 +1,17 @@
+[Unit]
+Description=Cloudflare Tunnel for Home App Server
+After=network-online.target app-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=<YOUR_USER>
+# Quick Tunnel (URL changes on restart; read via scripts/tunnel-url.sh):
+ExecStart=/home/<YOUR_USER>/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000
+# For a permanent custom domain, replace ExecStart above with:
+# ExecStart=/home/<YOUR_USER>/.local/bin/cloudflared tunnel --no-autoupdate run <TUNNEL_NAME>
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

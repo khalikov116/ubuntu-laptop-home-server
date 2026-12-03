@@ -1,0 +1,4 @@
+.env
+*.db
+*.db.gz
+.DS_Store
