@@ -58,7 +58,7 @@ ssh-copy-id <YOUR_USER>@<LAPTOP_LOCAL_IP>
 ```
 Локальный IP ноутбука можно узнать командой `hostname -I`.
 
-### 2. Работа с закрытой крышкой (без засыпания)
+### 2. Работа с закрытой крышкой (без засыпания и с отключением подсветки экрана)
 Установите конфиг [`configs/laptop-server-lid.conf`](configs/laptop-server-lid.conf) и замаскируйте режимы сна:
 ```bash
 sudo mkdir -p /etc/systemd/logind.conf.d
@@ -67,6 +67,15 @@ sudo systemctl restart systemd-logind
 sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
 ```
 Либо запустите готовый скрипт [`scripts/setup-headless-laptop.sh`](scripts/setup-headless-laptop.sh).
+
+В текстовом режиме (без GNOME) подсветка экрана может продолжать гореть даже при закрытой крышке. Чтобы она полностью выключалась при закрытии крышки и включалась при открытии, установите [`scripts/lid-backlight.sh`](scripts/lid-backlight.sh) и [`systemd/lid-backlight.service.example`](systemd/lid-backlight.service.example):
+```bash
+sudo cp scripts/lid-backlight.sh /usr/local/bin/lid-backlight.sh
+sudo chmod +x /usr/local/bin/lid-backlight.sh
+sudo cp systemd/lid-backlight.service.example /etc/systemd/system/lid-backlight.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now lid-backlight.service
+```
 
 ### 3. Отключение графической оболочки (экономия RAM)
 Если ноутбук используется только как сервер, переключите загрузку в текстовый режим:
@@ -95,6 +104,7 @@ sudo systemctl enable --now app-server.service
 
 ### 6. Публичный HTTPS-доступ без белого IP
 **Быстрый вариант (Quick Tunnel, ссылка меняется при перезапуске):**
+В шаблоне [`systemd/cloudflared-tunnel.service.example`](systemd/cloudflared-tunnel.service.example) сразу включён флаг `--protocol http2` (по TCP/HTTP2 туннель работает стабильнее в сетях, которые режут UDP/QUIC).
 ```bash
 sudo cp systemd/cloudflared-tunnel.service.example /etc/systemd/system/cloudflared-tunnel.service
 sudo nano /etc/systemd/system/cloudflared-tunnel.service
@@ -129,7 +139,9 @@ sudo systemctl enable --now cloudflared-tunnel.service
 ## Структура репозитория
 - [`configs/laptop-server-lid.conf`](configs/laptop-server-lid.conf) — запрет сна при закрытии крышки.
 - [`systemd/app-server.service.example`](systemd/app-server.service.example) — юнит для Python/FastAPI-сервера.
-- [`systemd/cloudflared-tunnel.service.example`](systemd/cloudflared-tunnel.service.example) — юнит для Cloudflare Tunnel.
+- [`systemd/cloudflared-tunnel.service.example`](systemd/cloudflared-tunnel.service.example) — юнит для Cloudflare Tunnel (по `--protocol http2`).
+- [`systemd/lid-backlight.service.example`](systemd/lid-backlight.service.example) — автоотключение подсветки экрана при закрытии крышки.
+- [`scripts/lid-backlight.sh`](scripts/lid-backlight.sh) — скрипт слежения за крышкой и подсветкой.
 - [`scripts/setup-headless-laptop.sh`](scripts/setup-headless-laptop.sh) — базовая автонастройка headless-сервера.
 - [`scripts/backup-sqlite.sh`](scripts/backup-sqlite.sh) — горячий бэкап базы SQLite с ротацией 14 дней.
 - [`scripts/tunnel-url.sh`](scripts/tunnel-url.sh) — вывод текущего адреса `trycloudflare.com`.

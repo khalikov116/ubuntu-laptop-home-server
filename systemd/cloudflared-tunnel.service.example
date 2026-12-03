@@ -6,10 +6,11 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=<YOUR_USER>
-# Quick Tunnel (URL changes on restart; read via scripts/tunnel-url.sh):
-ExecStart=/home/<YOUR_USER>/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8000
+# Quick Tunnel (URL changes on restart; read via scripts/tunnel-url.sh).
+# Using --protocol http2 improves reliability on networks that block or drop UDP/QUIC.
+ExecStart=/home/<YOUR_USER>/.local/bin/cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8000
 # For a permanent custom domain, replace ExecStart above with:
-# ExecStart=/home/<YOUR_USER>/.local/bin/cloudflared tunnel --no-autoupdate run <TUNNEL_NAME>
+# ExecStart=/home/<YOUR_USER>/.local/bin/cloudflared tunnel --no-autoupdate --protocol http2 run <TUNNEL_NAME>
 Restart=always
 RestartSec=5
 

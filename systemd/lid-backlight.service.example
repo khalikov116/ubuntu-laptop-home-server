@@ -1,0 +1,12 @@
+[Unit]
+Description=Turn off laptop screen backlight when lid is closed
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/lid-backlight.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
