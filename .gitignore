@@ -2,3 +2,7 @@
 *.db
 *.db.gz
 .DS_Store
+*.app/
+__pycache__/
+*.pyc
+

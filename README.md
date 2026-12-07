@@ -136,6 +136,55 @@ sudo systemctl enable --now cloudflared-tunnel.service
 
 ---
 
+## Локальные LLM на ноутбуке-сервере + нативный виджет для macOS (`LaptopLLMBar`)
+
+Ноутбук с **16 ГБ RAM** и **NVMe SSD** может работать как удалённый ИИ-узел через Tailscale SSH без нагрузки на основной Mac:
+
+* **Ollama (`qwen3.5:4b` и `qwen3.5:9b`)** — для быстрого разбора логов, суммаризации (`--fast`, ~12.6 tok/s) и черновиков кода/тестов (`--code`, ~7 tok/s).
+* **`llama.cpp` + `Qwen4-35B-A3B-abliterated` (`UD-IQ2_XS`)** — 35B MoE (~3B активных параметров на токен, ~10–12 tok/s на CPU). Благодаря флагам `--load-mode mmap --lazy-mode on` 10.7 GiB таблица n-грамм остаётся на NVMe SSD и читается по требованию, оставляя ~12.8 GiB RAM свободными во время генерации.
+* **Умная экономия RAM:** CLI-вызовы выгружают модель сразу (`keep_alive=0`), а чат в виджете держит активную модель тёплой **2 минуты** (`keep_alive_s=120`) и автоматически выгружает предыдущую модель при переключении.
+
+### Использование CLI и MCP-сервера
+
+Укажите Tailscale/LAN адрес сервера через `LAPTOP_LLM_HOSTS`:
+
+```bash
+export LAPTOP_LLM_HOSTS="user@100.x.y.z,user@192.168.1.100"
+
+# Быстрое сжатие логов или текста (qwen3.5:4b)
+cat server.log | ./scripts/laptop_llm.py --fast "Найди причину ошибки в 3 пунктах"
+
+# Генерация кода и тестов (qwen3.5:9b)
+./scripts/laptop_llm.py --code "Напиши pytest-тест для /health"
+
+# Qwen4-35B-A3B без цензуры (llama.cpp)
+./scripts/laptop_llm.py --uncensored "Твой запрос"
+
+# Живая телеметрия (CPU %, температура, кулер, RAM, NVMe, пинг)
+./scripts/laptop_llm.py --status
+
+# Запуск в режиме MCP-сервера (stdio JSON-RPC 2.0)
+./scripts/laptop_llm.py --mcp
+```
+
+Для докачки `Qwen4-35B-A3B-abliterated` (`UD-IQ2_XS`) на самом сервере используйте [`scripts/download_qwen4.py`](scripts/download_qwen4.py).
+
+### Нативный виджет в строке меню macOS (рядом с чёлкой)
+
+Сборка и запуск нативного приложения на AppKit + SwiftUI ([`macos/LaptopLLMBar.swift`](macos/LaptopLLMBar.swift)):
+
+```bash
+export LAPTOP_LLM_HOSTS="user@100.x.y.z,user@192.168.1.100"
+./macos/build_and_run.sh
+```
+
+Возможности `LaptopLLMBar.app`:
+* **Открытие по наведению** на капсулу в верхней панели macOS (с перетаскиванием по горизонтали и кнопкой закрепления `📌`).
+* **Живая телеметрия:** загрузка CPU (`%`), температура (`°C`) и обороты кулера, RAM, NVMe и пинг (`Tailscale` / `LAN`).
+* **Полноценный чат с контекстом:** выбор одной из 3 моделей + `Think`, отправка по `Enter` (`Shift+Enter` — перенос строки), **«Новый чат»** и **«Запомнить контекст»** (сжимает ключевые факты в долговременную память `~/Library/Application Support/LaptopLLMBar/memory.txt`, которая подставляется во все новые чаты).
+
+---
+
 ## Структура репозитория
 - [`configs/laptop-server-lid.conf`](configs/laptop-server-lid.conf) — запрет сна при закрытии крышки.
 - [`systemd/app-server.service.example`](systemd/app-server.service.example) — юнит для Python/FastAPI-сервера.
@@ -146,3 +195,7 @@ sudo systemctl enable --now cloudflared-tunnel.service
 - [`scripts/backup-sqlite.sh`](scripts/backup-sqlite.sh) — горячий бэкап базы SQLite с ротацией 14 дней.
 - [`scripts/tunnel-url.sh`](scripts/tunnel-url.sh) — вывод текущего адреса `trycloudflare.com`.
 - [`scripts/deploy-monitoring.sh.example`](scripts/deploy-monitoring.sh.example) — шаблон деплоя и проверки состояния ноутбука по SSH.
+- [`scripts/laptop_llm.py`](scripts/laptop_llm.py) — SSH-мост и MCP-сервер для `Ollama` и `llama.cpp` (`Qwen4-35B-A3B`).
+- [`scripts/download_qwen4.py`](scripts/download_qwen4.py) — многопоточный загрузчик с докачкой для `Qwen4-35B-A3B-abliterated-UD-IQ2_XS`.
+- [`macos/LaptopLLMBar.swift`](macos/LaptopLLMBar.swift), [`macos/Info.plist`](macos/Info.plist), [`macos/build_and_run.sh`](macos/build_and_run.sh) — нативный виджет в верхнюю панель macOS.
+- [`.agents/skills/laptop-llm/SKILL.md`](.agents/skills/laptop-llm/SKILL.md) — skill-инструкция для агента.
